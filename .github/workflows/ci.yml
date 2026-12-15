@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Use Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Syntax check
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const { execFileSync } = require("node:child_process");
+            const walk = (d) => fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : (e.name.endsWith(".mjs") ? [path.join(d, e.name)] : [])) : [];
+            const files = [...walk("bin"), ...walk("src")];
+            for (const f of files) execFileSync(process.execPath, ["--check", f], { stdio: "inherit" });
+            console.log("Syntax OK:", files.length, "files");
+          '
+
+      - name: Verify zero outbound network imports or fetch calls
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const walk = (d) => fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : (e.name.endsWith(".mjs") ? [path.join(d, e.name)] : [])) : [];
+            const files = [...walk("bin"), ...walk("src")];
+            const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+            const forbidden = /\b(fetch\s*\(|node:http|node:https|node:net|node:tls|node:dns|node:dgram|child_process)\b/;
+            for (const f of files) {
+              const src = stripComments(fs.readFileSync(f, "utf8"));
+              const match = src.match(forbidden);
+              if (match) throw new Error(`Forbidden network/exec token "${match[0]}" found in ${f}`);
+            }
+            console.log(`Zero-network audit passed across ${files.length} source files.`);
+          '
+
+      - name: Run unit and MCP stdio integration tests
+        run: npm test
+
+  docker-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t chargeback-dispute-mcp .
+
+      - name: Verify offline stdio MCP introspection (--network=none)
+        run: |
+          OUT=$(printf '%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"ci-docker-smoke","version":"1.0.0"}}}' \
+            '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
+            '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"score_dispute_evidence_pack","arguments":{"network":"visa","disputeCategory":"fraudulent","reasonCode":"10.4","orderType":"physical","orderAmountUsd":320,"evidence":{"avsMatch":true,"cvvMatch":true,"threeDsAuthenticated":false,"carrierTrackingDelivered":true,"deliveryGpsPhoto":true,"signatureConfirmation":false,"billingShippingMatch":true,"ipAddressMatch":true,"deviceFingerprintMatch":true,"priorUndisputedOrdersCount":2,"priorOrdersWithin120To365Days":true,"ce3MatchingElementsCount":3,"customerCommunications":false}}}}' \
+            | docker run --rm -i --network=none chargeback-dispute-mcp)
+          node -e '
+            const lines = process.argv[1].trim().split("\n").map(l => JSON.parse(l));
+            if (lines.length !== 3) throw new Error(`Expected 3 JSON-RPC responses, got ${lines.length}`);
+            const [init, list, call] = lines;
+            if (!init.result?.serverInfo?.name) throw new Error("Missing serverInfo");
+            const names = list.result.tools.map(t => t.name).sort();
+            const expected = ["calculate_dispute_fight_roi","calculate_vamp_chargeback_risk","generate_representment_narrative","lookup_reason_code_playbook","score_dispute_evidence_pack","triage_friendly_fraud_signals"];
+            if (JSON.stringify(names) !== JSON.stringify(expected)) {
+              throw new Error(`Tool list mismatch: ${JSON.stringify(names)}`);
+            }
+            if (call.result?.isError) throw new Error("Unexpected isError from smoke tool");
+            console.log(`Docker offline (--network=none) passed: ${init.result.serverInfo.name}@${init.result.serverInfo.version}, ${names.length} tools.`);
+          ' "$OUT"

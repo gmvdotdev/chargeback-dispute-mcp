@@ -1,0 +1,1270 @@
+{
+  "kind": "mcp-v1",
+  "testedAt": "2026-12-10T16:53:25.941Z",
+  "serverName": "gmv-chargeback-dispute-mcp",
+  "serverVersion": "1.0.0",
+  "protocolVersion": "2025-03-26",
+  "transport": "stdio",
+  "offlineVerified": true,
+  "dockerNetworkNoneVerified": true,
+  "runnerHost": "GMV QA MCP Harness",
+  "runnerRuntime": "Node.js v24.22.1",
+  "durationMs": 82.81,
+  "toolCount": 6,
+  "tools": [
+    {
+      "name": "score_dispute_evidence_pack",
+      "title": "Score Merchant Representment Evidence Pack",
+      "description": "Score merchant chargeback representment evidence completeness (0-100, grade A-F, win-likelihood tier, Visa Compelling Evidence 3.0 readiness, and itemized missing high-impact proofs) from dispute network/category, order type, and available verification/delivery/policy/usage signals.",
+      "readOnly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputParams": [
+        {
+          "name": "network",
+          "type": "string",
+          "required": false,
+          "description": "Card network or payment processor: \"visa\", \"mastercard\", \"amex\", \"discover\", \"stripe\", or \"shopify_payments\".",
+          "example": "visa"
+        },
+        {
+          "name": "disputeCategory",
+          "type": "string",
+          "required": true,
+          "description": "Dispute category: \"fraudulent\", \"product_not_received\", \"product_unacceptable\", \"subscription_canceled\", \"duplicate\", \"credit_not_processed\", or \"general\".",
+          "example": "fraudulent"
+        },
+        {
+          "name": "reasonCode",
+          "type": "string",
+          "required": false,
+          "description": "Optional specific card network reason code (e.g. \"10.4\", \"13.1\", \"4837\", \"4853\", \"F29\") to refine CE 3.0 & rule caps.",
+          "example": "10.4"
+        },
+        {
+          "name": "orderType",
+          "type": "string",
+          "required": false,
+          "description": "Fulfillment type: \"physical\", \"digital\", \"subscription\", or \"service\" (default \"physical\").",
+          "example": "physical"
+        },
+        {
+          "name": "orderAmountUsd",
+          "type": "number",
+          "required": false,
+          "description": "Optional disputed order amount in USD (> 0); orders >= $250 elevate recipient signature weight on physical deliveries.",
+          "example": 320
+        },
+        {
+          "name": "evidence",
+          "type": "object",
+          "required": true,
+          "description": "Available merchant representment evidence signals."
+        }
+      ],
+      "sampleInput": {
+        "network": "visa",
+        "disputeCategory": "fraudulent",
+        "reasonCode": "10.4",
+        "orderType": "physical",
+        "orderAmountUsd": 320,
+        "evidence": {
+          "avsMatch": true,
+          "cvvMatch": true,
+          "threeDsAuthenticated": false,
+          "carrierTrackingDelivered": true,
+          "deliveryGpsPhoto": true,
+          "signatureConfirmation": false,
+          "billingShippingMatch": true,
+          "ipAddressMatch": true,
+          "deviceFingerprintMatch": true,
+          "priorUndisputedOrdersCount": 2,
+          "priorOrdersWithin120To365Days": true,
+          "ce3MatchingElementsCount": 3,
+          "customerCommunications": false
+        }
+      },
+      "sampleOutput": {
+        "network": "visa",
+        "disputeCategory": "fraudulent",
+        "reasonCode": "10.4",
+        "orderType": "physical",
+        "orderAmountCents": 32000,
+        "orderAmountUsd": 320,
+        "score": 88,
+        "grade": "B",
+        "winLikelihoodTier": "very_high",
+        "estimatedWinRatePctRange": "80-95%",
+        "visaCe3Readiness": {
+          "applicable": true,
+          "status": "ready",
+          "ready": true,
+          "priorUndisputedOrdersCount": 2,
+          "effectiveMatchingElementsCount": 3,
+          "hasIpOrDeviceMatch": true,
+          "checklist": {
+            "visa104Eligible": true,
+            "twoPriorUndisputedOrders": true,
+            "within120To365DaysWindow": true,
+            "twoMatchingCoreElements": true,
+            "atLeastOneIpOrDeviceMatch": true
+          },
+          "summary": "Visa CE 3.0 READY: qualifies for Visa 10.4 compelling-evidence liability shift."
+        },
+        "providedProofs": [
+          {
+            "signal": "ce3HistoricalLink",
+            "label": "Visa CE 3.0 / prior undisputed settled orders (2+ in 120-365 days)",
+            "earnedPoints": 22,
+            "maxPoints": 22
+          },
+          {
+            "signal": "deviceFingerprintMatch",
+            "label": "Device ID / fingerprint matches cardholder account history",
+            "earnedPoints": 12,
+            "maxPoints": 12
+          },
+          {
+            "signal": "ipAddressMatch",
+            "label": "Checkout IP address matches billing geo / account history",
+            "earnedPoints": 12,
+            "maxPoints": 12
+          },
+          {
+            "signal": "carrierTrackingDelivered",
+            "label": "Carrier tracking showing confirmed Delivered status",
+            "earnedPoints": 8,
+            "maxPoints": 8
+          },
+          {
+            "signal": "avsMatch",
+            "label": "AVS (Address Verification Service) match",
+            "earnedPoints": 5,
+            "maxPoints": 5
+          },
+          {
+            "signal": "billingShippingMatch",
+            "label": "Billing and shipping addresses match",
+            "earnedPoints": 4,
+            "maxPoints": 4
+          },
+          {
+            "signal": "deliveryGpsPhoto",
+            "label": "Carrier GPS coordinates or doorstep photo proof of delivery",
+            "earnedPoints": 4,
+            "maxPoints": 4
+          },
+          {
+            "signal": "cvvMatch",
+            "label": "CVV / CVC security code match",
+            "earnedPoints": 3,
+            "maxPoints": 3
+          }
+        ],
+        "missingHighImpactProofs": [
+          {
+            "signal": "threeDsAuthenticated",
+            "label": "EMV 3D Secure (3DS2 / SafeKey / Identity Check) authentication",
+            "missingPoints": 18,
+            "weightPoints": 18,
+            "impact": "high",
+            "action": "Attach 3DS authentication record (ECI, CAVV/AAV, DS Transaction ID) to assert liability shift."
+          },
+          {
+            "signal": "signatureConfirmation",
+            "label": "Recipient signature confirmation on delivery",
+            "missingPoints": 10,
+            "weightPoints": 10,
+            "impact": "medium",
+            "action": "Include signed carrier proof-of-delivery receipt (strongly decisive on orders >= $250)."
+          },
+          {
+            "signal": "customerCommunications",
+            "label": "Customer email / chat / support communications transcript",
+            "missingPoints": 2,
+            "weightPoints": 2,
+            "impact": "medium",
+            "action": "Attach chronological support emails, order/delivery notifications, or proof buyer never contacted support."
+          }
+        ],
+        "recommendations": [
+          "Submit Visa Compelling Evidence 3.0 package immediately to claim issuer liability shift.",
+          "High-value physical order ($320.00 >= $250): obtain carrier signature POD if available.",
+          "[+18 pts] Attach 3DS authentication record (ECI, CAVV/AAV, DS Transaction ID) to assert liability shift.",
+          "[+10 pts] Include signed carrier proof-of-delivery receipt (strongly decisive on orders >= $250).",
+          "[+2 pts] Attach chronological support emails, order/delivery notifications, or proof buyer never contacted support."
+        ]
+      },
+      "sampleTextPreview": "Dispute Evidence Pack Score: 88/100 (Grade B) — Win Likelihood: very_high (80-95%)\nContext: VISA | Category: fraudulent (10.4) | Order Type: physical\nVisa CE 3.0: ready — Visa CE 3.0 READY: qualifies for Visa 10.4 compelling-evidence liability shift.\n\nProvided Signals (8): ce3HistoricalLink (+22), deviceFingerprintMatch (+12), ipAddressMatch (+12), carrierTrackingDelivered (+8), avsMatch (+5), billingShippingMatch (+4), deliveryGpsPhoto (+4), cvvMatch (+3)\n\nTop Missing High-Impact Proofs:\n- [...",
+      "durationMs": 6.67,
+      "assertionsPassed": 13,
+      "assertionsTotal": 13
+    },
+    {
+      "name": "lookup_reason_code_playbook",
+      "title": "Lookup Chargeback Reason Code Playbook",
+      "description": "Deterministic reason-code playbook lookup for Visa (10.4, 10.5, 13.1, 13.2, 13.3, 13.6, 13.7), Mastercard (4837, 4853, 4855, 4863, 4841), Amex (F29, C08, C31, C28), and Stripe/Shopify canonical categories (fraudulent, product_not_received, product_unacceptable, subscription_canceled, duplicate, credit_not_processed): mandatory evidence checklist, issuer response windows, Visa CE 3.0 applicability, and common auto-loss pitfalls.",
+      "readOnly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputParams": [
+        {
+          "name": "codeOrCategory",
+          "type": "string",
+          "required": true,
+          "description": "Reason code or canonical category (e.g. \"10.4\", \"Visa 13.1\", \"4837\", \"4853\", \"F29\", \"C08\", \"fraudulent\", \"product_not_received\", \"subscription_canceled\").",
+          "example": "Visa 10.4"
+        },
+        {
+          "name": "network",
+          "type": "string",
+          "required": false,
+          "description": "Optional network disambiguator/validator: \"visa\", \"mastercard\", \"amex\", \"stripe\", or \"shopify_payments\".",
+          "example": "visa"
+        }
+      ],
+      "sampleInput": {
+        "codeOrCategory": "Visa 10.4",
+        "network": "visa"
+      },
+      "sampleOutput": {
+        "code": "10.4",
+        "network": "visa",
+        "canonicalCategory": "fraudulent",
+        "title": "Visa 10.4 — Other Fraud: Card-Absent Environment (CNP)",
+        "summary": "Cardholder claims they did not authorize a card-not-present (e-commerce / MOTO) transaction. Primary target for Visa Compelling Evidence 3.0 (CE 3.0) pre-dispute deflection and representment.",
+        "mappedNetworkCodes": {
+          "visa": [
+            "10.4"
+          ],
+          "mastercard": [
+            "4837",
+            "4863"
+          ],
+          "amex": [
+            "F29"
+          ]
+        },
+        "responseWindows": {
+          "networkRepresentmentDays": 30,
+          "typicalProcessorDeadlineDays": "7-21 calendar days (check Stripe/Shopify portal exact cutoff)",
+          "issuerReviewDaysEstimate": "30-60 calendar days",
+          "guidance": "Visa allows acquirers 30 calendar days from dispute date to submit representment; payment facilitators typically enforce a 7-21 day merchant submission cutoff to allow review."
+        },
+        "visaCe3": {
+          "applicable": true,
+          "status": "eligible",
+          "requirements": [
+            "At least 2 prior undisputed settled transactions on the same payment credential aged 120 to 365 calendar days before the dispute date.",
+            "At least 2 matching core data elements across the disputed order and both historical orders from: IP address, device ID/fingerprint, account/login ID, or shipping address.",
+            "At least 1 of the matching core elements MUST be IP address OR device ID/fingerprint.",
+            "Applicable specifically to Visa card-absent fraud reason code 10.4 (excludes 10.5 VFMP and non-Visa networks)."
+          ],
+          "notes": "When all CE 3.0 criteria are met, liability shifts to the issuer and the dispute is excluded from VAMP TC15 dispute counts if deflected via Verifi Order Insight / CE 3.0."
+        },
+        "mandatoryEvidenceChecklist": [
+          {
+            "item": "Visa CE 3.0 Historical Order Pair (120-365 days prior) OR EMV 3DS Authentication Proof",
+            "priority": "mandatory",
+            "detail": "Provide 2+ prior undisputed settled transactions on the same card aged 120-365 days with >=2 matching elements (at least 1 IP or device ID), OR CAVV/ECI 3DS liability-shift log."
+          },
+          {
+            "item": "Checkout Identity & Telemetry Match (IP, Device Fingerprint, Account ID, AVS/CVV)",
+            "priority": "mandatory",
+            "detail": "Timestamped checkout log tying cardholder email, IP geolocation, device ID, AVS/CVV match codes, and billing/shipping match."
+          },
+          {
+            "item": "Proof of Fulfillment / Delivery or Digital Consumption",
+            "priority": "mandatory",
+            "detail": "Carrier tracking screenshot showing delivered status to order shipping address (signature/GPS for high-value orders) or server login/download logs for digital goods."
+          },
+          {
+            "item": "Cardholder Communications or Order Confirmation Receipts",
+            "priority": "strong_corroborating",
+            "detail": "Support emails, SMS delivery notifications, or account portal activity confirming the buyer interacted with the order."
+          }
+        ],
+        "autoLossPitfalls": [
+          "Relying solely on AVS/CVV match — AVS/CVV alone does NOT win Visa 10.4 without CE 3.0 history, 3DS liability shift, or strong delivery + identity link.",
+          "Submitting historical orders younger than 120 days or older than 365 days for CE 3.0 (strictly outside Visa eligibility window).",
+          "Matching only account ID + shipping address for CE 3.0 without matching IP address OR device ID/fingerprint.",
+          "Attaching a clickable carrier tracking hyperlink instead of a static PDF screenshot displaying delivery address and timestamp.",
+          "Failing to link a different shipping address to the cardholder (e.g., gift/work address with no corroborating proof)."
+        ],
+        "tacticalNotes": [
+          "Check Visa CE 3.0 eligibility first; a valid CE 3.0 packet has the highest reversal rate in card-not-present fraud.",
+          "If order shipped to a known freight forwarder with mismatched AVS/IP and zero prior history, evaluate Fight ROI before spending representment labor."
+        ]
+      },
+      "sampleTextPreview": "Reason Code Playbook: Visa 10.4 — Other Fraud: Card-Absent Environment (CNP)\nCode: 10.4 | Network: visa | Category: fraudulent\nResponse Window: 30d network / 7-21 calendar days (check Stripe/Shopify portal exact cutoff) processor\nVisa CE 3.0: eligible — When all CE 3.0 criteria are met, liability shifts to the issuer and the dispute is excluded from VAMP TC15 dispute counts if deflected via Verifi Order Insight / CE 3.0.\n\nMandatory Evidence Checklist:\n1. [MANDATORY] Visa CE 3.0 Historical Ord...",
+      "durationMs": 0.47,
+      "assertionsPassed": 14,
+      "assertionsTotal": 14
+    },
+    {
+      "name": "calculate_vamp_chargeback_risk",
+      "title": "Calculate VAMP, Mastercard ECP & Processor Chargeback Risk",
+      "description": "Exact BigInt integer-basis-point & integer-cent risk calculator for Visa Acquirer Monitoring Program (VAMP combined TC40 fraud + TC15 dispute ratio vs 0.9% / 1.5% / 2.2% thresholds & min monthly count), Mastercard Excessive Chargeback Program (ECP 1.5% & >= 100 disputes), and Stripe/Shopify Payments alert bands (0.75% early warning / 1.0% high risk), including exact dispute headroom and monthly direct loss (disputed GMV + dispute fees + lost COGS).",
+      "readOnly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputParams": [
+        {
+          "name": "monthlySettledTransactions",
+          "type": "number",
+          "required": true,
+          "description": "Total monthly settled card transactions (integer >= 1).",
+          "example": 100000
+        },
+        {
+          "name": "monthlyTc40FraudCount",
+          "type": "number",
+          "required": false,
+          "description": "Monthly Visa TC40 fraud report count (integer >= 0, default 0). Added to TC15 under Visa VAMP.",
+          "example": 950
+        },
+        {
+          "name": "monthlyTc15DisputeCount",
+          "type": "number",
+          "required": true,
+          "description": "Monthly chargeback / dispute count (TC15; integer >= 0).",
+          "example": 850
+        },
+        {
+          "name": "visaSettledTransactions",
+          "type": "number",
+          "required": false,
+          "description": "Optional Visa-only monthly settled transaction denominator for VAMP ratio (defaults to monthlySettledTransactions)."
+        },
+        {
+          "name": "mastercardSettledTransactions",
+          "type": "number",
+          "required": false,
+          "description": "Optional Mastercard-only monthly settled transaction denominator for ECP ratio (defaults to monthlySettledTransactions)."
+        },
+        {
+          "name": "vampMinMonthlyCount",
+          "type": "number",
+          "required": false,
+          "description": "Visa VAMP minimum combined monthly TC40+TC15 enforcement count threshold (integer >= 1, default 1500).",
+          "example": 1500
+        },
+        {
+          "name": "averageOrderValueUsd",
+          "type": "number",
+          "required": false,
+          "description": "Average disputed order value in USD (used to compute disputed GMV when disputedGmvUsd is omitted).",
+          "example": 112.5
+        },
+        {
+          "name": "disputedGmvUsd",
+          "type": "number",
+          "required": false,
+          "description": "Optional exact total monthly disputed GMV in USD (overrides monthlyTc15DisputeCount * averageOrderValueUsd)."
+        },
+        {
+          "name": "disputeFeeUsd",
+          "type": "number",
+          "required": false,
+          "description": "Processor dispute fee per chargeback in USD (>= 0, default 15.00).",
+          "example": 15
+        },
+        {
+          "name": "cogsPct",
+          "type": "number",
+          "required": false,
+          "description": "Product COGS as a percentage of disputed GMV (0-100) for lost COGS calculation when averageCogsPerOrderUsd is omitted.",
+          "example": 28
+        },
+        {
+          "name": "averageCogsPerOrderUsd",
+          "type": "number",
+          "required": false,
+          "description": "Optional exact average landed COGS per disputed order in USD (>= 0; takes precedence over cogsPct)."
+        },
+        {
+          "name": "currency",
+          "type": "string",
+          "required": false,
+          "description": "3-letter ISO-4217 display currency code (default \"USD\").",
+          "example": "USD"
+        }
+      ],
+      "sampleInput": {
+        "monthlySettledTransactions": 100000,
+        "monthlyTc40FraudCount": 950,
+        "monthlyTc15DisputeCount": 850,
+        "averageOrderValueUsd": 112.5,
+        "disputeFeeUsd": 15,
+        "cogsPct": 28,
+        "currency": "USD"
+      },
+      "sampleOutput": {
+        "currency": "USD",
+        "overallRiskTier": "critical",
+        "inputs": {
+          "monthlySettledTransactions": 100000,
+          "visaSettledTransactions": 100000,
+          "mastercardSettledTransactions": 100000,
+          "monthlyTc40FraudCount": 950,
+          "monthlyTc15DisputeCount": 850,
+          "vampMinMonthlyCount": 1500,
+          "disputeFeeCents": 1500,
+          "averageOrderValueCents": 11250
+        },
+        "visaVamp": {
+          "combinedEventCount": 1800,
+          "tc40FraudCount": 950,
+          "tc15DisputeCount": 850,
+          "ratioBps": 180,
+          "ratioPct": 1.8,
+          "meetsMinMonthlyCount": true,
+          "minMonthlyCountThreshold": 1500,
+          "countHeadroomBelowMinCount": 0,
+          "ratioTier": "excessive_1_5pct",
+          "enforcementStatus": "excessive_1_5pct_enforcement",
+          "thresholds": {
+            "standard0_9pct": {
+              "thresholdBps": 90,
+              "thresholdPct": 0.9,
+              "breached": true,
+              "maxEventsStrictlyBelow": 899,
+              "breachAtEvents": 900,
+              "headroomRemaining": 0,
+              "eventsToBreach": 0
+            },
+            "excessive1_5pct": {
+              "thresholdBps": 150,
+              "thresholdPct": 1.5,
+              "breached": true,
+              "maxEventsStrictlyBelow": 1499,
+              "breachAtEvents": 1500,
+              "headroomRemaining": 0,
+              "eventsToBreach": 0
+            },
+            "severeExcessive2_2pct": {
+              "thresholdBps": 220,
+              "thresholdPct": 2.2,
+              "breached": false,
+              "maxEventsStrictlyBelow": 2199,
+              "breachAtEvents": 2200,
+              "headroomRemaining": 399,
+              "eventsToBreach": 400
+            }
+          },
+          "nextTierHeadroom": {
+            "tier": "severe_excessive_2_2pct",
+            "thresholdBps": 220,
+            "thresholdPct": 2.2,
+            "breached": false,
+            "maxEventsStrictlyBelow": 2199,
+            "breachAtEvents": 2200,
+            "headroomRemaining": 399,
+            "eventsToBreach": 400
+          }
+        },
+        "mastercardEcp": {
+          "disputeCount": 850,
+          "ratioBps": 85,
+          "ratioPct": 0.85,
+          "meetsMinDisputeCount100": true,
+          "countHeadroomBelow100": 0,
+          "status": "compliant",
+          "thresholds": {
+            "ecm1_5pct": {
+              "thresholdBps": 150,
+              "thresholdPct": 1.5,
+              "breached": false,
+              "maxEventsStrictlyBelow": 1499,
+              "breachAtEvents": 1500,
+              "headroomRemaining": 649,
+              "eventsToBreach": 650
+            },
+            "hecm3_0pct": {
+              "thresholdBps": 300,
+              "thresholdPct": 3,
+              "breached": false,
+              "maxEventsStrictlyBelow": 2999,
+              "breachAtEvents": 3000,
+              "headroomRemaining": 2149,
+              "eventsToBreach": 2150
+            }
+          }
+        },
+        "processorAlertBands": {
+          "disputeRatioBps": 85,
+          "disputeRatioPct": 0.85,
+          "status": "early_warning",
+          "thresholds": {
+            "earlyWarning0_75pct": {
+              "thresholdBps": 75,
+              "thresholdPct": 0.75,
+              "breached": true,
+              "maxEventsStrictlyBelow": 749,
+              "breachAtEvents": 750,
+              "headroomRemaining": 0,
+              "eventsToBreach": 0
+            },
+            "highRisk1_00pct": {
+              "thresholdBps": 100,
+              "thresholdPct": 1,
+              "breached": false,
+              "maxEventsStrictlyBelow": 999,
+              "breachAtEvents": 1000,
+              "headroomRemaining": 149,
+              "eventsToBreach": 150
+            }
+          },
+          "nextBandHeadroom": {
+            "band": "high_risk_1_00pct",
+            "thresholdBps": 100,
+            "thresholdPct": 1,
+            "breached": false,
+            "maxEventsStrictlyBelow": 999,
+            "breachAtEvents": 1000,
+            "headroomRemaining": 149,
+            "eventsToBreach": 150
+          }
+        },
+        "monthlyDirectLoss": {
+          "disputedGmvCents": 9562500,
+          "disputedGmvUsd": 95625,
+          "totalDisputeFeesCents": 1275000,
+          "totalDisputeFeesUsd": 12750,
+          "lostCogsCents": 2677500,
+          "lostCogsUsd": 26775,
+          "totalMonthlyDirectLossCents": 13515000,
+          "totalMonthlyDirectLossUsd": 135150,
+          "annualizedDirectLossCents": 162180000,
+          "annualizedDirectLossUsd": 1621800
+        },
+        "remediationActions": [
+          "Reduce combined TC40 + TC15 volume (950 TC40 + 850 TC15 = 1800): deploy Verifi RDR / Order Insight & Visa CE 3.0 to deflect disputes before TC15 escalation and add 3DS2 step-up on high-risk checkouts to curb TC40 fraud alerts.",
+          "Stripe/Shopify early warning (>= 0.75%): only 149 dispute(s) of headroom remain before reaching 1.00% high-risk territory."
+        ]
+      },
+      "sampleTextPreview": "VAMP & Chargeback Risk Assessment — Overall Risk: CRITICAL\nVisa VAMP: 1800/100000 = 1.80% (180 bps) | Status: excessive_1_5pct_enforcement | Next tier headroom: 399 events\nMastercard ECP: 850/100000 = 0.85% (85 bps) | Min 100 met: true | Status: compliant\nStripe/Shopify Band: 850/100000 = 0.85% (85 bps) | Status: early_warning | Next band headroom: 149 disputes\nMonthly Direct Loss: $135,150.00 (Disputed GMV $95,625.00 + Fees $12,750.00 + Lost COGS $26,775.00) | Annualized: $1,621,800.00\n\nReco...",
+      "durationMs": 0.69,
+      "assertionsPassed": 21,
+      "assertionsTotal": 21
+    },
+    {
+      "name": "triage_friendly_fraud_signals",
+      "title": "Triage Friendly Fraud vs True Fraud & Visa CE 3.0 Eligibility",
+      "description": "Weighted deterministic classifier (likely_friendly_fraud | likely_true_fraud | merchant_error_fulfillment) from order, identity, historical 120-365 day Visa CE 3.0 order dates, carrier GPS/signature delivery, digital usage, and support telemetry — returning friendlyFraudScore (0-100), exact visaCe3Eligible criteria breakdown, key evidence factors, and recommended action (ce3_deflect | fight_representment | accept_and_refund).",
+      "readOnly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputParams": [
+        {
+          "name": "network",
+          "type": "string",
+          "required": false,
+          "description": "Card network or payment processor (default \"visa\").",
+          "example": "visa"
+        },
+        {
+          "name": "disputeCategory",
+          "type": "string",
+          "required": false,
+          "description": "Canonical dispute category (default \"fraudulent\").",
+          "example": "fraudulent"
+        },
+        {
+          "name": "reasonCode",
+          "type": "string",
+          "required": false,
+          "description": "Optional card network reason code (e.g. \"10.4\", \"10.5\", \"4837\", \"13.1\").",
+          "example": "10.4"
+        },
+        {
+          "name": "orderDate",
+          "type": "string",
+          "required": false,
+          "description": "Optional order ISO date (YYYY-MM-DD).",
+          "example": "2026-10-20"
+        },
+        {
+          "name": "disputeDate",
+          "type": "string",
+          "required": false,
+          "description": "Optional dispute ISO date (YYYY-MM-DD) used as reference date for exact 120-365 day Visa CE 3.0 historical order checks.",
+          "example": "2026-11-15"
+        },
+        {
+          "name": "telemetry",
+          "type": "object",
+          "required": true,
+          "description": "Order, identity, historical-order, fulfillment, and support telemetry."
+        }
+      ],
+      "sampleInput": {
+        "network": "visa",
+        "disputeCategory": "fraudulent",
+        "reasonCode": "10.4",
+        "orderDate": "2026-10-20",
+        "disputeDate": "2026-11-15",
+        "telemetry": {
+          "billingShippingMatch": true,
+          "avsMatch": true,
+          "cvvMatch": true,
+          "ipMatchesBillingGeo": true,
+          "ipMatchesPriorOrders": true,
+          "deviceFingerprintMatchesPrior": true,
+          "accountIdMatchesPrior": true,
+          "shippingAddressMatchesPrior": true,
+          "accountAgeDays": 310,
+          "priorUndisputedOrdersCount": 3,
+          "priorUndisputedOrderDates": [
+            "2026-02-10",
+            "2026-06-01",
+            "2026-09-25"
+          ],
+          "carrierDelivered": true,
+          "carrierGpsOrPhotoProof": true,
+          "signatureConfirmed": false,
+          "buyerContactedSupportFirst": false
+        }
+      },
+      "sampleOutput": {
+        "network": "visa",
+        "disputeCategory": "fraudulent",
+        "reasonCode": "10.4",
+        "classification": "likely_friendly_fraud",
+        "friendlyFraudScore": 100,
+        "subScores": {
+          "friendlyFraudScore": 100,
+          "trueFraudScore": 0,
+          "merchantErrorScore": 0
+        },
+        "visaCe3Eligible": true,
+        "visaCe3Criteria": {
+          "networkEligible": true,
+          "reasonEligible": true,
+          "qualifyingHistoricalOrdersCount": 2,
+          "requiredHistoricalOrders": 2,
+          "windowDays": {
+            "min": 120,
+            "max": 365
+          },
+          "hasTwoHistoricalOrdersIn120To365Days": true,
+          "matchedCoreElements": [
+            "ip_address",
+            "device_id",
+            "account_id",
+            "shipping_address"
+          ],
+          "matchedCoreElementsCount": 4,
+          "requiredMatchingElements": 2,
+          "hasRequiredIpOrDeviceMatch": true,
+          "evaluatedPriorOrderAges": [
+            {
+              "orderDate": "2026-02-10",
+              "ageDaysBeforeReference": 278,
+              "within120To365Days": true
+            },
+            {
+              "orderDate": "2026-06-01",
+              "ageDaysBeforeReference": 167,
+              "within120To365Days": true
+            },
+            {
+              "orderDate": "2026-09-25",
+              "ageDaysBeforeReference": 51,
+              "within120To365Days": false
+            }
+          ],
+          "failedCriteria": []
+        },
+        "recommendedAction": "ce3_deflect",
+        "actionRationale": "All Visa Compelling Evidence 3.0 criteria pass (>=2 prior undisputed orders aged 120-365 days + >=2 matching elements incl. IP/device). Submit CE 3.0 pre-dispute deflection or Visa 10.4 representment immediately.",
+        "keyEvidenceFactors": [
+          {
+            "factor": "device_fingerprint_matches_prior",
+            "direction": "supports_friendly_fraud",
+            "weight": 14,
+            "detail": "Device fingerprint matches prior undisputed customer sessions."
+          },
+          {
+            "factor": "ip_matches_prior_orders",
+            "direction": "supports_friendly_fraud",
+            "weight": 14,
+            "detail": "Checkout IP matches prior undisputed order history."
+          },
+          {
+            "factor": "prior_orders_120_365_days",
+            "direction": "supports_friendly_fraud",
+            "weight": 14,
+            "detail": "2 prior undisputed settled orders aged 120-365 days support established cardholder relationship."
+          },
+          {
+            "factor": "account_id_matches_prior",
+            "direction": "supports_friendly_fraud",
+            "weight": 8,
+            "detail": "Logged-in customer account ID matches prior settled orders."
+          },
+          {
+            "factor": "billing_shipping_match",
+            "direction": "supports_friendly_fraud",
+            "weight": 8,
+            "detail": "Billing and shipping addresses match."
+          },
+          {
+            "factor": "bypassed_merchant_support",
+            "direction": "supports_friendly_fraud",
+            "weight": 8,
+            "detail": "Cardholder went directly to issuer without contacting merchant support despite verified fulfillment/identity."
+          },
+          {
+            "factor": "carrier_delivered",
+            "direction": "supports_friendly_fraud",
+            "weight": 8,
+            "detail": "Carrier tracking confirms delivery to order shipping address."
+          },
+          {
+            "factor": "avs_match",
+            "direction": "supports_friendly_fraud",
+            "weight": 6,
+            "detail": "Gateway AVS check passed."
+          },
+          {
+            "factor": "established_account_age",
+            "direction": "supports_friendly_fraud",
+            "weight": 6,
+            "detail": "Established customer account (310 days old)."
+          },
+          {
+            "factor": "ip_matches_billing_geo",
+            "direction": "supports_friendly_fraud",
+            "weight": 6,
+            "detail": "Checkout IP geolocation aligns with billing address."
+          },
+          {
+            "factor": "shipping_address_matches_prior",
+            "direction": "supports_friendly_fraud",
+            "weight": 6,
+            "detail": "Shipping destination matches prior undisputed deliveries."
+          },
+          {
+            "factor": "carrier_gps_or_photo",
+            "direction": "supports_friendly_fraud",
+            "weight": 5,
+            "detail": "Carrier GPS coordinates or doorstep photo confirms delivery."
+          },
+          {
+            "factor": "cvv_match",
+            "direction": "supports_friendly_fraud",
+            "weight": 4,
+            "detail": "Gateway CVV/CVC verification passed."
+          }
+        ]
+      },
+      "sampleTextPreview": "Friendly-Fraud Triage: likely_friendly_fraud | Recommended Action: ce3_deflect\nScores: Friendly Fraud 100/100 | True Fraud 0/100 | Merchant Error 0/100\nVisa CE 3.0 Eligible: YES (2 prior orders in 120-365d window, matched: ip_address, device_id, account_id, shipping_address)\nRationale: All Visa Compelling Evidence 3.0 criteria pass (>=2 prior undisputed orders aged 120-365 days + >=2 matching elements incl. IP/device). Submit CE 3.0 pre-dispute deflection or Visa 10.4 representment immediatel...",
+      "durationMs": 0.71,
+      "assertionsPassed": 11,
+      "assertionsTotal": 11
+    },
+    {
+      "name": "generate_representment_narrative",
+      "title": "Generate Zero-Fabrication Representment Rebuttal Narrative",
+      "description": "Deterministic issuer-ready representment rebuttal packet generator strictly grounded in supplied factual fields (order ID, date, amount, network, reason code, customer/fulfillment/policy/communication facts, exhibits list). Outputs executive summary, chronological timeline, reason-code-aligned rebuttal bullets, exhibit index, word/page budget check, and missing-fact warnings without ever fabricating facts.",
+      "readOnly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputParams": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "required": true,
+          "description": "Merchant order identifier (e.g. \"ORD-90421\").",
+          "example": "ORD-84219"
+        },
+        {
+          "name": "merchantName",
+          "type": "string",
+          "required": true,
+          "description": "Merchant storefront or legal business name.",
+          "example": "Northwind Roasters LLC"
+        },
+        {
+          "name": "billingDescriptor",
+          "type": "string",
+          "required": false,
+          "description": "Optional statement billing descriptor shown on cardholder statement.",
+          "example": "NORTHWIND*ROASTERS"
+        },
+        {
+          "name": "orderDate",
+          "type": "string",
+          "required": true,
+          "description": "Order placement ISO date (YYYY-MM-DD).",
+          "example": "2026-10-04"
+        },
+        {
+          "name": "disputeDate",
+          "type": "string",
+          "required": false,
+          "description": "Optional dispute filing ISO date (YYYY-MM-DD).",
+          "example": "2026-10-28"
+        },
+        {
+          "name": "orderAmountUsd",
+          "type": "number",
+          "required": true,
+          "description": "Disputed order amount in USD (> 0; exact BigInt cents).",
+          "example": 289.5
+        },
+        {
+          "name": "currency",
+          "type": "string",
+          "required": false,
+          "description": "3-letter ISO-4217 currency code (default \"USD\").",
+          "example": "USD"
+        },
+        {
+          "name": "network",
+          "type": "string",
+          "required": true,
+          "description": "Card network or payment processor: \"visa\", \"mastercard\", \"amex\", \"discover\", \"stripe\", or \"shopify_payments\".",
+          "example": "visa"
+        },
+        {
+          "name": "reasonCode",
+          "type": "string",
+          "required": true,
+          "description": "Card network reason code or canonical category (e.g. \"10.4\", \"13.1\", \"4853\", \"F29\", \"fraudulent\").",
+          "example": "13.1"
+        },
+        {
+          "name": "customerFacts",
+          "type": "object",
+          "required": false,
+          "description": "Supplied factual customer verification, telemetry, and prior undisputed order records."
+        },
+        {
+          "name": "fulfillmentFacts",
+          "type": "object",
+          "required": false,
+          "description": "Supplied factual carrier delivery, product, or digital access records."
+        },
+        {
+          "name": "policyFacts",
+          "type": "object",
+          "required": false,
+          "description": "Supplied factual checkout disclosure, refund, cancellation, or prior credit records."
+        },
+        {
+          "name": "communicationFacts",
+          "type": "object",
+          "required": false,
+          "description": "Supplied factual customer support communication timeline and resolution offers."
+        },
+        {
+          "name": "exhibits",
+          "type": "object[]",
+          "required": false,
+          "description": "Optional list of documentary exhibits to index and cross-reference in rebuttal bullets (max 50)."
+        },
+        {
+          "name": "maxPagesBudget",
+          "type": "number",
+          "required": false,
+          "description": "Target issuer PDF review page budget (integer 1-50, default 10).",
+          "example": 10
+        }
+      ],
+      "sampleInput": {
+        "orderId": "ORD-84219",
+        "merchantName": "Northwind Roasters LLC",
+        "billingDescriptor": "NORTHWIND*ROASTERS",
+        "orderDate": "2026-10-04",
+        "disputeDate": "2026-10-28",
+        "orderAmountUsd": 289.5,
+        "currency": "USD",
+        "network": "visa",
+        "reasonCode": "13.1",
+        "customerFacts": {
+          "customerName": "Jordan M.",
+          "avsResult": "Y (Full Match)",
+          "cvvResult": "M (Match)",
+          "billingShippingMatch": true,
+          "billingAddressCityState": "Austin, TX",
+          "shippingAddressCityState": "Austin, TX"
+        },
+        "fulfillmentFacts": {
+          "fulfillmentType": "physical",
+          "carrier": "UPS",
+          "trackingNumber": "1Z999AA10123456784",
+          "shippedDate": "2026-10-05",
+          "deliveredDate": "2026-10-09",
+          "deliveryStatus": "Delivered - Signed at Front Door",
+          "signedBy": "J. M.",
+          "gpsCoordinatesConfirmed": true,
+          "productSummary": "Precision Burr Grinder Pro (SKU: PBG-200)"
+        },
+        "policyFacts": {
+          "policyAcceptedAt": "2026-10-04",
+          "checkoutDisclosureSummary": "Standard 3-5 business day insured shipping and 30-day return policy accepted at checkout."
+        },
+        "communicationFacts": {
+          "buyerContactedMerchant": false
+        },
+        "exhibits": [
+          {
+            "title": "Order Invoice & Gateway Authorization Log",
+            "category": "auth",
+            "description": "Itemized invoice for ORD-84219 showing matching billing/shipping addresses and AVS Y / CVV M.",
+            "date": "2026-10-04",
+            "pageCount": 2
+          },
+          {
+            "title": "UPS Official Proof of Delivery with Signature",
+            "category": "delivery",
+            "description": "Static carrier POD for 1Z999AA10123456784 confirming delivery on 2026-10-09 signed by J. M.",
+            "date": "2026-10-09",
+            "pageCount": 2
+          },
+          {
+            "title": "Checkout Policy Disclosure Capture",
+            "category": "policy",
+            "description": "Timestamped checkout confirmation displaying shipping SLA and return terms.",
+            "date": "2026-10-04",
+            "pageCount": 1
+          }
+        ],
+        "maxPagesBudget": 10
+      },
+      "sampleOutput": {
+        "packetHeader": {
+          "orderId": "ORD-84219",
+          "merchantName": "Northwind Roasters LLC",
+          "billingDescriptor": "NORTHWIND*ROASTERS",
+          "network": "visa",
+          "reasonCode": "13.1",
+          "canonicalCategory": "product_not_received",
+          "orderDate": "2026-10-04",
+          "disputeDate": "2026-10-28",
+          "orderAmountCents": 28950,
+          "orderAmountUsd": 289.5,
+          "orderAmountFormatted": "$289.50",
+          "currency": "USD"
+        },
+        "executiveSummary": "Northwind Roasters LLC respectfully contests VISA dispute reason code 13.1 (product_not_received) for Order ORD-84219 in the amount of $289.50, placed on 2026-10-04 and disputed on 2026-10-28. Based strictly on merchant records, this rebuttal documents AVS (Y (Full Match)), confirmed delivery on 2026-10-09 via UPS, documented checkout policy disclosures. Northwind Roasters LLC requests reversal of this chargeback in accordance with VISA dispute resolution rules.",
+        "chronologicalTimeline": [
+          {
+            "date": "2026-10-04",
+            "event": "Order ORD-84219 placed with Northwind Roasters LLC for $289.50 (Precision Burr Grinder Pro (SKU: PBG-200)).",
+            "source": "orderDate"
+          },
+          {
+            "date": "2026-10-04",
+            "event": "Customer accepted merchant checkout disclosures: Standard 3-5 business day insured shipping and 30-day return policy accepted at checkout..",
+            "source": "policyFacts.policyAcceptedAt"
+          },
+          {
+            "date": "2026-10-05",
+            "event": "Order ORD-84219 shipped via UPS (tracking 1Z999AA10123456784).",
+            "source": "fulfillmentFacts.shippedDate"
+          },
+          {
+            "date": "2026-10-09",
+            "event": "Order ORD-84219 delivered by UPS (Delivered - Signed at Front Door), signed by J. M. with carrier GPS confirmation.",
+            "source": "fulfillmentFacts.deliveredDate"
+          },
+          {
+            "date": "2026-10-28",
+            "event": "Dispute initiated under VISA reason code 13.1 (product_not_received).",
+            "source": "disputeDate"
+          }
+        ],
+        "rebuttalBullets": [
+          "Valid Order Record: Order ORD-84219 was placed on 2026-10-04 with Northwind Roasters LLC (statement descriptor: \"NORTHWIND*ROASTERS\") for $289.50 covering Precision Burr Grinder Pro (SKU: PBG-200). [Exhibit A]",
+          "Cardholder Verification & Telemetry: AVS: Y (Full Match); CVV: M (Match); Billing and shipping addresses matched; Billing location: Austin, TX; Shipping location: Austin, TX. [Exhibit A]",
+          "Proof of Fulfillment & Delivery: Carrier: UPS; Tracking: 1Z999AA10123456784; Shipped: 2026-10-05; Delivered: 2026-10-09; Status: Delivered - Signed at Front Door; Signed by: J. M.; Carrier GPS delivery coordinates confirmed. [Exhibit B]",
+          "Policy Disclosure & Billing Compliance: Checkout terms accepted on 2026-10-04; Disclosure: Standard 3-5 business day insured shipping and 30-day return policy accepted at checkout.. [Exhibit C]",
+          "Customer Communications: Cardholder did not contact merchant support prior to initiating this dispute."
+        ],
+        "exhibitIndex": [
+          {
+            "exhibitId": "Exhibit A",
+            "title": "Order Invoice & Gateway Authorization Log",
+            "category": "auth",
+            "description": "Itemized invoice for ORD-84219 showing matching billing/shipping addresses and AVS Y / CVV M.",
+            "date": "2026-10-04",
+            "pageCount": 2
+          },
+          {
+            "exhibitId": "Exhibit B",
+            "title": "UPS Official Proof of Delivery with Signature",
+            "category": "delivery",
+            "description": "Static carrier POD for 1Z999AA10123456784 confirming delivery on 2026-10-09 signed by J. M.",
+            "date": "2026-10-09",
+            "pageCount": 2
+          },
+          {
+            "exhibitId": "Exhibit C",
+            "title": "Checkout Policy Disclosure Capture",
+            "category": "policy",
+            "description": "Timestamped checkout confirmation displaying shipping SLA and return terms.",
+            "date": "2026-10-04",
+            "pageCount": 1
+          }
+        ],
+        "budgetCheck": {
+          "wordCount": 391,
+          "summaryWordCount": 63,
+          "recommendedMaxSummaryWords": 500,
+          "narrativeEstimatedPages": 1,
+          "exhibitPages": 5,
+          "totalEstimatedPages": 6,
+          "maxPagesBudget": 10,
+          "withinPageBudget": true,
+          "withinWordGuideline": true,
+          "status": "within_budget",
+          "guidance": "Packet fits cleanly within the 10-page issuer review budget (6/10 estimated pages, 391 narrative words)."
+        },
+        "missingFactWarnings": [],
+        "fabricationGuard": {
+          "strictFactualMode": true,
+          "fabricatedFieldsCount": 0,
+          "groundedFactsCount": 26
+        },
+        "formattedPacketMarkdown": "# Chargeback Representment Packet — Order ORD-84219\n\n- **Merchant:** Northwind Roasters LLC (Billing Descriptor: NORTHWIND*ROASTERS)\n- **Network / Reason Code:** VISA 13.1 (product_not_received)\n- **Order Date:** 2026-10-04 | **Dispute Date:** 2026-10-28\n- **Disputed Amount:** $289.50 (USD)\n\n## 1. Executive Summary\nNorthwind Roasters LLC respectfully contests VISA dispute reason code 13.1 (product_not_received) for Order ORD-84219 in the amount of $289.50, placed on 2026-10-04 and disputed on 2026-10-28. Based strictly on merchant records, this rebuttal documents AVS (Y (Full Match)), confirmed delivery on 2026-10-09 via UPS, documented checkout policy disclosures. Northwind Roasters LLC requests reversal of this chargeback in accordance with VISA dispute resolution rules.\n\n## 2. Chronological Timeline\n- **2026-10-04:** Order ORD-84219 placed with Northwind Roasters LLC for $289.50 (Precision Burr Grinder Pro (SKU: PBG-200)).\n- **2026-10-04:** Customer accepted merchant checkout disclosures: Standard 3-5 business day insured shipping and 30-day return policy accepted at checkout..\n- **2026-10-05:** Order ORD-84219 shipped via UPS (tracking 1Z999AA10123456784).\n- **2026-10-09:** Order ORD-84219 delivered by UPS (Delivered - Signed at Front Door), signed by J. M. with carrier GPS confirmation.\n- **2026-10-28:** Dispute initiated under VISA reason code 13.1 (product_not_received).\n\n## 3. Reason-Code-Aligned Rebuttal\n- Valid Order Record: Order ORD-84219 was placed on 2026-10-04 with Northwind Roasters LLC (statement descriptor: \"NORTHWIND*ROASTERS\") for $289.50 covering Precision Burr Grinder Pro (SKU: PBG-200). [Exhibit A]\n- Cardholder Verification & Telemetry: AVS: Y (Full Match); CVV: M (Match); Billing and shipping addresses matched; Billing location: Austin, TX; Shipping location: Austin, TX. [Exhibit A]\n- Proof of Fulfillment & Delivery: Carrier: UPS; Tracking: 1Z999AA10123456784; Shipped: 2026-10-05; Delivered: 2026-10-09; Status: Delivered - Signed at Front Door; Signed by: J. M.; Carrier GPS delivery coordinates confirmed. [Exhibit B]\n- Policy Disclosure & Billing Compliance: Checkout terms accepted on 2026-10-04; Disclosure: Standard 3-5 business day insured shipping and 30-day return policy accepted at checkout.. [Exhibit C]\n- Customer Communications: Cardholder did not contact merchant support prior to initiating this dispute.\n\n## 4. Exhibit Index\n- **Exhibit A — Order Invoice & Gateway Authorization Log** (2p, 2026-10-04): Itemized invoice for ORD-84219 showing matching billing/shipping addresses and AVS Y / CVV M.\n- **Exhibit B — UPS Official Proof of Delivery with Signature** (2p, 2026-10-09): Static carrier POD for 1Z999AA10123456784 confirming delivery on 2026-10-09 signed by J. M.\n- **Exhibit C — Checkout Policy Disclosure Capture** (1p, 2026-10-04): Timestamped checkout confirmation displaying shipping SLA and return terms."
+      },
+      "sampleTextPreview": "# Chargeback Representment Packet — Order ORD-84219\n\n- **Merchant:** Northwind Roasters LLC (Billing Descriptor: NORTHWIND*ROASTERS)\n- **Network / Reason Code:** VISA 13.1 (product_not_received)\n- **Order Date:** 2026-10-04 | **Dispute Date:** 2026-10-28\n- **Disputed Amount:** $289.50 (USD)\n\n## 1. Executive Summary\nNorthwind Roasters LLC respectfully contests VISA dispute reason code 13.1 (product_not_received) for Order ORD-84219 in the amount of $289.50, placed on 2026-10-04 and disputed on...",
+      "durationMs": 1.08,
+      "assertionsPassed": 16,
+      "assertionsTotal": 16
+    },
+    {
+      "name": "calculate_dispute_fight_roi",
+      "title": "Calculate Dispute Fight vs Accept vs Pre-Dispute RDR ROI",
+      "description": "Exact BigInt integer-cent expected-value and breakeven win-rate calculator comparing fight (representment) vs accept (concede) vs pre_dispute_alert (Ethoca/Verifi RDR) given order amount, dispute fee, non-refundable fee flag, COGS, shipping cost, ops/labor cost, optional RDR alert fee, and estimated win rate.",
+      "readOnly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputParams": [
+        {
+          "name": "orderAmountUsd",
+          "type": "number",
+          "required": true,
+          "description": "Disputed order amount in USD (> 0).",
+          "example": 180
+        },
+        {
+          "name": "disputeFeeUsd",
+          "type": "number",
+          "required": false,
+          "description": "Processor chargeback fee in USD (>= 0, default 15.00).",
+          "example": 15
+        },
+        {
+          "name": "disputeFeeNonRefundable",
+          "type": "boolean",
+          "required": false,
+          "description": "True if processor keeps the dispute fee even when merchant wins (default true, standard on Stripe/Shopify Payments).",
+          "example": true
+        },
+        {
+          "name": "cogsUsd",
+          "type": "number",
+          "required": false,
+          "description": "Landed product COGS already spent on the fulfilled order in USD (>= 0, default 0).",
+          "example": 42.5
+        },
+        {
+          "name": "shippingCostUsd",
+          "type": "number",
+          "required": false,
+          "description": "Outbound shipping/fulfillment cost already spent in USD (>= 0, default 0).",
+          "example": 8.75
+        },
+        {
+          "name": "opsLaborCostUsd",
+          "type": "number",
+          "required": false,
+          "description": "Merchant operational/labor cost to assemble and submit representment in USD (>= 0, default 0).",
+          "example": 18
+        },
+        {
+          "name": "rdrAlertFeeUsd",
+          "type": "number",
+          "required": false,
+          "description": "Optional pre-dispute alert deflection fee (Ethoca/Verifi RDR) in USD (>= 0). When supplied, evaluates pre_dispute_alert alongside fight and accept.",
+          "example": 29
+        },
+        {
+          "name": "vampPenaltyAvoidedUsd",
+          "type": "number",
+          "required": false,
+          "description": "Optional estimated VAMP/ECP program penalty or reserve cost avoided per deflected dispute in USD (>= 0, default 0).",
+          "example": 0
+        },
+        {
+          "name": "estimatedWinRatePct",
+          "type": "number",
+          "required": true,
+          "description": "Estimated representment win probability percentage (0 to 100).",
+          "example": 65
+        },
+        {
+          "name": "currency",
+          "type": "string",
+          "required": false,
+          "description": "3-letter ISO-4217 display currency code (default \"USD\").",
+          "example": "USD"
+        }
+      ],
+      "sampleInput": {
+        "orderAmountUsd": 180,
+        "disputeFeeUsd": 15,
+        "disputeFeeNonRefundable": true,
+        "cogsUsd": 42.5,
+        "shippingCostUsd": 8.75,
+        "opsLaborCostUsd": 18,
+        "rdrAlertFeeUsd": 29,
+        "estimatedWinRatePct": 65
+      },
+      "sampleOutput": {
+        "currency": "USD",
+        "inputs": {
+          "orderAmountCents": 18000,
+          "orderAmountUsd": 180,
+          "disputeFeeCents": 1500,
+          "disputeFeeUsd": 15,
+          "disputeFeeNonRefundable": true,
+          "cogsCents": 4250,
+          "shippingCostCents": 875,
+          "opsLaborCostCents": 1800,
+          "rdrAlertFeeCents": 2900,
+          "rdrAlertFeeUsd": 29,
+          "vampPenaltyAvoidedCents": 0,
+          "estimatedWinRateBps": 6500,
+          "estimatedWinRatePct": 65
+        },
+        "strategies": {
+          "fight": {
+            "netEvCents": 3275,
+            "netEvUsd": 32.75,
+            "disputeStageImpactCents": -9600,
+            "disputeStageImpactUsd": -96,
+            "winOutcomeNetCents": 9575,
+            "loseOutcomeNetCents": -8425,
+            "recoverableOnWinCents": 18000,
+            "expectedRecoveryCents": 11700,
+            "incrementalVsAcceptCents": 9900,
+            "incrementalVsAcceptUsd": 99,
+            "representmentLaborRoiPct": 550
+          },
+          "accept": {
+            "netEvCents": -6625,
+            "netEvUsd": -66.25,
+            "disputeStageImpactCents": -19500,
+            "disputeStageImpactUsd": -195
+          },
+          "preDisputeAlert": {
+            "available": true,
+            "netEvCents": -8025,
+            "netEvUsd": -80.25,
+            "disputeStageImpactCents": -20900,
+            "disputeStageImpactUsd": -209,
+            "rdrAlertFeeCents": 2900,
+            "vampPenaltyAvoidedCents": 0
+          }
+        },
+        "breakeven": {
+          "vsAccept": {
+            "winRateBps": 1000,
+            "winRatePct": 10,
+            "achievable": true,
+            "dominanceNote": "Fight breaks even at 10.00% (1000 bps) win rate."
+          },
+          "vsPreDisputeAlert": {
+            "winRateBps": 222,
+            "winRatePct": 2.22,
+            "achievable": true,
+            "dominanceNote": "Fight breaks even at 2.22% (222 bps) win rate."
+          }
+        },
+        "comparison": {
+          "recommendedStrategy": "fight",
+          "worstStrategy": "pre_dispute_alert",
+          "rankedStrategies": [
+            {
+              "strategy": "fight",
+              "netEvCents": 3275,
+              "netEvUsd": 32.75
+            },
+            {
+              "strategy": "accept",
+              "netEvCents": -6625,
+              "netEvUsd": -66.25
+            },
+            {
+              "strategy": "pre_dispute_alert",
+              "netEvCents": -8025,
+              "netEvUsd": -80.25
+            }
+          ],
+          "savingsVsWorstCents": 11300,
+          "savingsVsWorstUsd": 113,
+          "savingsVsAcceptCents": 9900,
+          "savingsVsAcceptUsd": 99,
+          "rationale": "Fight wins with net EV $32.75 ($99.00 better than accepting), because estimated win rate (65.00%) exceeds the 10% fight-vs-accept breakeven threshold."
+        }
+      },
+      "sampleTextPreview": "Dispute Fight ROI Analysis — Recommended: FIGHT\nOrder: $180.00 | Dispute Fee: $15.00 (non-refundable) | COGS+Ship: $51.25 | Ops Labor: $18.00 | Est. Win Rate: 65.00%\nBreakeven Win Rate (Fight vs Accept): 10% (1000 bps)\nBreakeven Win Rate (Fight vs RDR): 2.22% (222 bps)\nStrategy Net EVs: Fight $32.75 | Accept -$66.25 | Pre-Dispute Alert -$80.25\nSavings vs Worst (pre_dispute_alert): $113.00\nRationale: Fight wins with net EV $32.75 ($99.00 better than accepting), because estimated win rate (65.0...",
+      "durationMs": 0.45,
+      "assertionsPassed": 18,
+      "assertionsTotal": 18
+    }
+  ],
+  "assertionsPassed": 93,
+  "assertionsTotal": 93,
+  "summaryMetrics": [
+    {
+      "label": "Verified tools",
+      "value": 6,
+      "tone": "positive"
+    },
+    {
+      "label": "Real stdio calls",
+      "value": "9/9 passed",
+      "tone": "positive"
+    },
+    {
+      "label": "Assertions",
+      "value": "93/93 passed",
+      "tone": "positive"
+    },
+    {
+      "label": "Mode",
+      "value": "Offline stdio · Read-only",
+      "tone": "neutral"
+    }
+  ]
+}

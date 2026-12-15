@@ -1,0 +1,305 @@
+{
+  "suite": "gmv-chargeback-dispute-mcp-v1",
+  "description": "Realistic DTC merchant chargeback & dispute ops evaluation cases covering all 6 tools (happy paths + strict invalid-input isError checks).",
+  "cases": [
+    {
+      "id": "score-evidence-visa-104-ce3-ready",
+      "tool": "score_dispute_evidence_pack",
+      "title": "Visa 10.4 CNP Fraud Evidence Pack — Visa CE 3.0 Ready High-Value Order",
+      "description": "Scores a $320 DTC physical order contested under Visa 10.4 with 2 prior undisputed settled orders in the 120-365 day CE 3.0 window, matching IP + device fingerprint, carrier delivery + GPS photo, AVS/CVV match, and missing recipient signature.",
+      "arguments": {
+        "network": "visa",
+        "disputeCategory": "fraudulent",
+        "reasonCode": "10.4",
+        "orderType": "physical",
+        "orderAmountUsd": 320.0,
+        "evidence": {
+          "avsMatch": true,
+          "cvvMatch": true,
+          "threeDsAuthenticated": false,
+          "carrierTrackingDelivered": true,
+          "deliveryGpsPhoto": true,
+          "signatureConfirmation": false,
+          "billingShippingMatch": true,
+          "ipAddressMatch": true,
+          "deviceFingerprintMatch": true,
+          "priorUndisputedOrdersCount": 2,
+          "priorOrdersWithin120To365Days": true,
+          "ce3MatchingElementsCount": 3,
+          "customerCommunications": false
+        }
+      },
+      "assertions": [
+        { "path": "network", "equals": "visa" },
+        { "path": "disputeCategory", "equals": "fraudulent" },
+        { "path": "reasonCode", "equals": "10.4" },
+        { "path": "orderAmountCents", "equals": 32000 },
+        { "path": "score", "gte": 88 },
+        { "path": "grade", "equals": "B" },
+        { "path": "winLikelihoodTier", "equals": "very_high" },
+        { "path": "visaCe3Readiness.applicable", "equals": true },
+        { "path": "visaCe3Readiness.ready", "equals": true },
+        { "path": "visaCe3Readiness.status", "equals": "ready" },
+        { "path": "missingHighImpactProofs", "minLength": 2 },
+        { "textContains": "Dispute Evidence Pack Score" }
+      ]
+    },
+    {
+      "id": "playbook-visa-104-cnp-fraud",
+      "tool": "lookup_reason_code_playbook",
+      "title": "Visa 10.4 CNP Fraud Playbook Lookup (CE 3.0 Eligibility & Auto-Loss Pitfalls)",
+      "description": "Looks up Visa 10.4 using prefixed input ('Visa 10.4') and verifies response window, Visa CE 3.0 eligibility, mandatory checklist, and auto-loss pitfalls.",
+      "arguments": {
+        "codeOrCategory": "Visa 10.4",
+        "network": "visa"
+      },
+      "assertions": [
+        { "path": "code", "equals": "10.4" },
+        { "path": "network", "equals": "visa" },
+        { "path": "canonicalCategory", "equals": "fraudulent" },
+        { "path": "responseWindows.networkRepresentmentDays", "equals": 30 },
+        { "path": "visaCe3.applicable", "equals": true },
+        { "path": "visaCe3.status", "equals": "eligible" },
+        { "path": "visaCe3.requirements", "minLength": 3 },
+        { "path": "mandatoryEvidenceChecklist", "minLength": 4 },
+        { "path": "autoLossPitfalls", "minLength": 4 },
+        { "textContains": "Visa 10.4" }
+      ]
+    },
+    {
+      "id": "vamp-risk-high-volume-dtc-merchant",
+      "tool": "calculate_vamp_chargeback_risk",
+      "title": "Visa VAMP 1.5% Excessive & Mastercard ECP Risk + Exact BigInt Direct Loss",
+      "description": "Evaluates a 100,000-tx/month merchant with 950 TC40 fraud reports and 850 TC15 disputes (1,800 combined = 1.80% VAMP >= 1.5% & >= 1,500 count; 0.85% processor early warning; $112.50 AOV, $15 fee, 28% COGS).",
+      "arguments": {
+        "monthlySettledTransactions": 100000,
+        "monthlyTc40FraudCount": 950,
+        "monthlyTc15DisputeCount": 850,
+        "averageOrderValueUsd": 112.5,
+        "disputeFeeUsd": 15,
+        "cogsPct": 28,
+        "currency": "USD"
+      },
+      "assertions": [
+        { "path": "overallRiskTier", "equals": "critical" },
+        { "path": "visaVamp.combinedEventCount", "equals": 1800 },
+        { "path": "visaVamp.ratioBps", "equals": 180 },
+        { "path": "visaVamp.ratioPct", "equals": 1.8 },
+        { "path": "visaVamp.meetsMinMonthlyCount", "equals": true },
+        { "path": "visaVamp.enforcementStatus", "equals": "excessive_1_5pct_enforcement" },
+        { "path": "visaVamp.nextTierHeadroom.tier", "equals": "severe_excessive_2_2pct" },
+        { "path": "visaVamp.nextTierHeadroom.headroomRemaining", "equals": 399 },
+        { "path": "mastercardEcp.status", "equals": "compliant" },
+        { "path": "processorAlertBands.disputeRatioBps", "equals": 85 },
+        { "path": "processorAlertBands.status", "equals": "early_warning" },
+        { "path": "processorAlertBands.nextBandHeadroom.headroomRemaining", "equals": 149 },
+        { "path": "monthlyDirectLoss.disputedGmvCents", "equals": 9562500 },
+        { "path": "monthlyDirectLoss.totalDisputeFeesCents", "equals": 1275000 },
+        { "path": "monthlyDirectLoss.lostCogsCents", "equals": 2677500 },
+        { "path": "monthlyDirectLoss.totalMonthlyDirectLossCents", "equals": 13515000 },
+        { "textContains": "VAMP & Chargeback Risk Assessment" }
+      ]
+    },
+    {
+      "id": "triage-friendly-fraud-ce3-deflect",
+      "tool": "triage_friendly_fraud_signals",
+      "title": "Friendly-Fraud Triage with Exact 120-365 Day Visa CE 3.0 Historical Dates",
+      "description": "Evaluates a Visa 10.4 dispute dated 2026-11-15 with 2 prior undisputed orders dated 2026-02-10 (278 days prior) and 2026-06-01 (167 days prior), matching IP + device + account + shipping, delivered with GPS, and buyer skipped merchant support.",
+      "arguments": {
+        "network": "visa",
+        "disputeCategory": "fraudulent",
+        "reasonCode": "10.4",
+        "orderDate": "2026-10-20",
+        "disputeDate": "2026-11-15",
+        "telemetry": {
+          "billingShippingMatch": true,
+          "avsMatch": true,
+          "cvvMatch": true,
+          "ipMatchesBillingGeo": true,
+          "ipMatchesPriorOrders": true,
+          "deviceFingerprintMatchesPrior": true,
+          "accountIdMatchesPrior": true,
+          "shippingAddressMatchesPrior": true,
+          "accountAgeDays": 310,
+          "priorUndisputedOrdersCount": 3,
+          "priorUndisputedOrderDates": ["2026-02-10", "2026-06-01", "2026-09-25"],
+          "carrierDelivered": true,
+          "carrierGpsOrPhotoProof": true,
+          "signatureConfirmed": false,
+          "buyerContactedSupportFirst": false
+        }
+      },
+      "assertions": [
+        { "path": "classification", "equals": "likely_friendly_fraud" },
+        { "path": "friendlyFraudScore", "gte": 85 },
+        { "path": "visaCe3Eligible", "equals": true },
+        { "path": "visaCe3Criteria.qualifyingHistoricalOrdersCount", "equals": 2 },
+        { "path": "visaCe3Criteria.hasTwoHistoricalOrdersIn120To365Days", "equals": true },
+        { "path": "visaCe3Criteria.hasRequiredIpOrDeviceMatch", "equals": true },
+        { "path": "visaCe3Criteria.matchedCoreElementsCount", "equals": 4 },
+        { "path": "recommendedAction", "equals": "ce3_deflect" },
+        { "path": "keyEvidenceFactors", "minLength": 8 },
+        { "textContains": "Friendly-Fraud Triage" }
+      ]
+    },
+    {
+      "id": "generate-narrative-visa-131-pnr",
+      "tool": "generate_representment_narrative",
+      "title": "Zero-Fabrication Issuer Representment Packet — Visa 13.1 Delivered With Signature",
+      "description": "Generates a strict factual Visa 13.1 rebuttal packet for a $289.50 order delivered via UPS with recipient signature, checkout policy acceptance, non-contact record, and 3 labeled exhibits.",
+      "arguments": {
+        "orderId": "ORD-84219",
+        "merchantName": "Northwind Roasters LLC",
+        "billingDescriptor": "NORTHWIND*ROASTERS",
+        "orderDate": "2026-10-04",
+        "disputeDate": "2026-10-28",
+        "orderAmountUsd": 289.5,
+        "currency": "USD",
+        "network": "visa",
+        "reasonCode": "13.1",
+        "customerFacts": {
+          "customerName": "Jordan M.",
+          "avsResult": "Y (Full Match)",
+          "cvvResult": "M (Match)",
+          "billingShippingMatch": true,
+          "billingAddressCityState": "Austin, TX",
+          "shippingAddressCityState": "Austin, TX"
+        },
+        "fulfillmentFacts": {
+          "fulfillmentType": "physical",
+          "carrier": "UPS",
+          "trackingNumber": "1Z999AA10123456784",
+          "shippedDate": "2026-10-05",
+          "deliveredDate": "2026-10-09",
+          "deliveryStatus": "Delivered - Signed at Front Door",
+          "signedBy": "J. M.",
+          "gpsCoordinatesConfirmed": true,
+          "productSummary": "Precision Burr Grinder Pro (SKU: PBG-200)"
+        },
+        "policyFacts": {
+          "policyAcceptedAt": "2026-10-04",
+          "checkoutDisclosureSummary": "Standard 3-5 business day insured shipping and 30-day return policy accepted at checkout."
+        },
+        "communicationFacts": {
+          "buyerContactedMerchant": false
+        },
+        "exhibits": [
+          {
+            "title": "Order Invoice & Gateway Authorization Log",
+            "category": "auth",
+            "description": "Itemized invoice for ORD-84219 showing matching billing/shipping addresses and AVS Y / CVV M.",
+            "date": "2026-10-04",
+            "pageCount": 2
+          },
+          {
+            "title": "UPS Official Proof of Delivery with Signature",
+            "category": "delivery",
+            "description": "Static carrier POD for 1Z999AA10123456784 confirming delivery on 2026-10-09 signed by J. M.",
+            "date": "2026-10-09",
+            "pageCount": 2
+          },
+          {
+            "title": "Checkout Policy Disclosure Capture",
+            "category": "policy",
+            "description": "Timestamped checkout confirmation displaying shipping SLA and return terms.",
+            "date": "2026-10-04",
+            "pageCount": 1
+          }
+        ],
+        "maxPagesBudget": 10
+      },
+      "assertions": [
+        { "path": "packetHeader.orderId", "equals": "ORD-84219" },
+        { "path": "packetHeader.orderAmountCents", "equals": 28950 },
+        { "path": "packetHeader.reasonCode", "equals": "13.1" },
+        { "path": "chronologicalTimeline", "length": 5 },
+        { "path": "chronologicalTimeline[0].date", "equals": "2026-10-04" },
+        { "path": "chronologicalTimeline[4].date", "equals": "2026-10-28" },
+        { "path": "exhibitIndex", "length": 3 },
+        { "path": "exhibitIndex[0].exhibitId", "equals": "Exhibit A" },
+        { "path": "exhibitIndex[1].exhibitId", "equals": "Exhibit B" },
+        { "path": "budgetCheck.withinPageBudget", "equals": true },
+        { "path": "budgetCheck.status", "equals": "within_budget" },
+        { "path": "missingFactWarnings", "length": 0 },
+        { "path": "fabricationGuard.fabricatedFieldsCount", "equals": 0 },
+        { "path": "fabricationGuard.strictFactualMode", "equals": true },
+        { "textContains": "1Z999AA10123456784" }
+      ]
+    },
+    {
+      "id": "fight-roi-exact-bigint-comparison",
+      "tool": "calculate_dispute_fight_roi",
+      "title": "Exact BigInt Fight vs Accept vs RDR Pre-Dispute Alert ROI",
+      "description": "Compares fight vs accept vs Verifi RDR on a $180.00 disputed order ($15 non-refundable dispute fee, $42.50 COGS, $8.75 shipping, $18.00 ops labor, $29.00 RDR fee, 65% estimated win rate).",
+      "arguments": {
+        "orderAmountUsd": 180.0,
+        "disputeFeeUsd": 15.0,
+        "disputeFeeNonRefundable": true,
+        "cogsUsd": 42.5,
+        "shippingCostUsd": 8.75,
+        "opsLaborCostUsd": 18.0,
+        "rdrAlertFeeUsd": 29.0,
+        "estimatedWinRatePct": 65
+      },
+      "assertions": [
+        { "path": "inputs.orderAmountCents", "equals": 18000 },
+        { "path": "inputs.estimatedWinRateBps", "equals": 6500 },
+        { "path": "strategies.accept.netEvCents", "equals": -6625 },
+        { "path": "strategies.fight.netEvCents", "equals": 3275 },
+        { "path": "strategies.fight.incrementalVsAcceptCents", "equals": 9900 },
+        { "path": "strategies.preDisputeAlert.available", "equals": true },
+        { "path": "strategies.preDisputeAlert.netEvCents", "equals": -8025 },
+        { "path": "breakeven.vsAccept.winRateBps", "equals": 1000 },
+        { "path": "breakeven.vsAccept.winRatePct", "equals": 10 },
+        { "path": "breakeven.vsPreDisputeAlert.winRateBps", "equals": 222 },
+        { "path": "comparison.recommendedStrategy", "equals": "fight" },
+        { "path": "comparison.worstStrategy", "equals": "pre_dispute_alert" },
+        { "path": "comparison.savingsVsWorstCents", "equals": 11300 },
+        { "textContains": "Dispute Fight ROI Analysis" }
+      ]
+    },
+    {
+      "id": "invalid-input-unknown-reason-code",
+      "tool": "lookup_reason_code_playbook",
+      "title": "Invalid Input: Unknown Reason Code returns structured isError: true",
+      "expectError": true,
+      "arguments": {
+        "codeOrCategory": "99.99",
+        "network": "visa"
+      },
+      "assertions": [
+        { "path": "error.code", "equals": "UNKNOWN_REASON_CODE" },
+        { "textContains": "UNKNOWN_REASON_CODE" }
+      ]
+    },
+    {
+      "id": "invalid-input-vamp-zero-transactions",
+      "tool": "calculate_vamp_chargeback_risk",
+      "title": "Invalid Input: Zero monthlySettledTransactions returns structured isError: true",
+      "expectError": true,
+      "arguments": {
+        "monthlySettledTransactions": 0,
+        "monthlyTc15DisputeCount": 5,
+        "averageOrderValueUsd": 50
+      },
+      "assertions": [
+        { "path": "error.code", "equals": "INTEGER_OUT_OF_RANGE" },
+        { "textContains": "INTEGER_OUT_OF_RANGE" }
+      ]
+    },
+    {
+      "id": "invalid-input-roi-negative-order-amount",
+      "tool": "calculate_dispute_fight_roi",
+      "title": "Invalid Input: Negative orderAmountUsd returns structured isError: true",
+      "expectError": true,
+      "arguments": {
+        "orderAmountUsd": -45.5,
+        "estimatedWinRatePct": 50
+      },
+      "assertions": [
+        { "path": "error.code", "equals": "INVALID_AMOUNT" },
+        { "textContains": "INVALID_AMOUNT" }
+      ]
+    }
+  ]
+}
