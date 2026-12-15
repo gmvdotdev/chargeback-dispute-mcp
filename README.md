@@ -1,5 +1,7 @@
 # GMV Chargeback & Dispute Ops MCP Server (Offline)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-gmvdotdev-chargeback-dispute-mcp-10f6c9f1/badge.svg)](https://www.tensorblock.co/mcp/servers/github-gmvdotdev-chargeback-dispute-mcp-10f6c9f1)
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/gmvdotdev/chargeback-dispute-mcp/blob/main/LICENSE)
 [![Network: Zero / Offline](https://img.shields.io/badge/Network-100%25_Offline-10B981.svg)](#offline--security-guarantees)
 [![Node.js >= 20](https://img.shields.io/badge/Node.js-%3E%3D20-339933.svg)](https://nodejs.org/)
